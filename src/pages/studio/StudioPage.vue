@@ -2,33 +2,14 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CircleHelp,
-  Download,
-  Eye,
-  EyeOff,
-  Group as GroupIcon,
   Image as ImageIcon,
   Layers,
-  Magnet,
-  Maximize2,
-  Menu,
-  Minus,
   Palette,
   Pencil,
-  Plus,
-  Redo2,
-  Save,
-  Share2,
   Shapes,
   ShoppingBag,
-  SlidersHorizontal,
   Sparkles,
   Type,
-  Undo2,
-  Ungroup,
 } from 'lucide-vue-next'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -36,18 +17,16 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 
 import Logo from '@/components/ui/Logo.vue'
-import LanguageSwitcher from '@/components/ui/LanguageSwitcher.vue'
-import Modal from '@/components/ui/Modal.vue'
-import SideSheet from '@/components/ui/SideSheet.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { Button } from '@/components/ui/button'
 import StudioCanvas from '@/components/studio/StudioCanvas.vue'
 import StudioExportDialog from '@/components/studio/StudioExportDialog.vue'
-import StudioFileMenu from '@/components/studio/StudioFileMenu.vue'
 import StudioHelpDialog from '@/components/studio/StudioHelpDialog.vue'
 import StudioShareDialog from '@/components/studio/StudioShareDialog.vue'
-import StudioProperties from '@/components/studio/StudioProperties.vue'
-import StudioToolPanel from '@/components/studio/StudioToolPanel.vue'
+import StudioPropertiesPanel from '@/components/studio/StudioPropertiesPanel.vue'
+import StudioToolSidebar from '@/components/studio/StudioToolSidebar.vue'
+import StudioAddedDialog from '@/components/studio/StudioAddedDialog.vue'
+import StudioStageBar from '@/components/studio/StudioStageBar.vue'
+import StudioTopBar from '@/components/studio/StudioTopBar.vue'
 import {
   getProductById,
   getProductBySlug,
@@ -63,7 +42,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import {
   CategoryType,
-  Currency,
   DesignStatus,
   ProductStatus,
   ShapeKind,
@@ -86,7 +64,6 @@ import { useLabels } from '@/composables/useLabels'
 import { createId } from '@/utils/id'
 import { createDesignFile, parseDesignFile } from '@/utils/design-file'
 import { exportStudioStages } from '@/utils/studio-export'
-import { formatMoney } from '@/utils/money'
 import {
   calculateUnitPrice,
   findVariant,
@@ -283,6 +260,16 @@ const stageCount = computed(() => {
     }).length,
   )
 })
+
+const stageObjectCounts = computed<Record<string, number>>(() =>
+  Object.fromEntries(
+    (product.value?.stages ?? []).map((stage) => [stage.id, countObjectsForStage(stage.id)]),
+  ),
+)
+
+const printAspect = computed(() =>
+  activeStage.value ? activeStage.value.printArea.width / activeStage.value.printArea.height : 1,
+)
 
 const tools = computed<{ tool: StudioTool; label: string; icon: typeof Type }[]>(() => [
   { tool: 'product', label: t('studio.product'), icon: ShoppingBag },
@@ -1010,157 +997,34 @@ function countObjectsForStage(stageId: string): number {
     </div>
 
     <template v-else>
-      <!-- 顶部栏 -->
-      <header
-        class="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-paper/10 bg-ink px-3 text-paper sm:px-5"
-      >
-        <div class="flex min-w-0 items-center gap-2 sm:gap-4">
-          <button
-            type="button"
-            class="grid size-9 shrink-0 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-            :aria-label="t('studio.backToProduct')"
-            @click="goBack"
-          >
-            <ArrowLeft class="size-4" aria-hidden="true" />
-          </button>
-          <div class="hidden sm:block">
-            <Logo size="sm" theme="dark" />
-          </div>
-          <span class="hidden h-6 w-px bg-paper/15 sm:block" aria-hidden="true" />
-          <div class="min-w-0">
-            <p class="truncate text-xs font-semibold text-paper/90">
-              {{ product.name }}
-            </p>
-            <p class="truncate text-[9px] tracking-[0.12em] text-paper/40 uppercase">
-              {{ activeStage ? labels.stageName(activeStage) : t('studio.stageFront') }} ·
-              {{ t('studio.stageCount', { count: stageCount }) }}
-              · {{ dirty ? t('studio.unsaved') : t('studio.saved') }}
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1 sm:gap-2">
-          <StudioFileMenu
-            @import="importDesignFile"
-            @export="saveDesignAsFile"
-            @clear="clearStage"
-          />
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-            :aria-label="t('studio.helpTitle')"
-            @click="helpOpen = true"
-          >
-            <CircleHelp class="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-            :aria-label="t('studio.export')"
-            @click="exportOpen = true"
-          >
-            <Download class="size-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-            :aria-label="t('studio.share')"
-            @click="openShare"
-          >
-            <Share2 class="size-4" aria-hidden="true" />
-          </button>
-          <div class="hidden items-center rounded-full bg-paper/5 p-0.5 sm:flex">
-            <button
-              type="button"
-              class="grid size-8 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper disabled:opacity-30"
-              :disabled="!canUndo"
-              :aria-label="t('studio.undo')"
-              @click="canvasRef?.undo()"
-            >
-              <Undo2 class="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              class="grid size-8 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper disabled:opacity-30"
-              :disabled="!canRedo"
-              :aria-label="t('studio.redo')"
-              @click="canvasRef?.redo()"
-            >
-              <Redo2 class="size-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div v-if="grouping.canGroup || grouping.canUngroup" class="flex items-center gap-0.5">
-            <button
-              v-if="grouping.canGroup"
-              type="button"
-              class="grid size-8 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-              :aria-label="t('studio.group')"
-              @click="groupSelected"
-            >
-              <GroupIcon class="size-4" aria-hidden="true" />
-            </button>
-            <button
-              v-if="grouping.canUngroup"
-              type="button"
-              class="grid size-8 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-              :aria-label="t('studio.ungroup')"
-              @click="ungroupSelected"
-            >
-              <Ungroup class="size-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full transition-colors"
-            :class="
-              autoSnap
-                ? 'bg-paper/10 text-paper'
-                : 'text-paper/70 hover:bg-paper/10 hover:text-paper'
-            "
-            :aria-label="t('studio.autoSnap')"
-            :aria-pressed="autoSnap"
-            @click="autoSnap = !autoSnap"
-          >
-            <Magnet class="size-4" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full text-paper/70 transition-colors hover:bg-paper/10 hover:text-paper"
-            :aria-label="showPrintArea ? t('studio.hidePrintArea') : t('studio.showPrintArea')"
-            @click="showPrintArea = !showPrintArea"
-          >
-            <Eye v-if="showPrintArea" class="size-4" aria-hidden="true" />
-            <EyeOff v-else class="size-4" aria-hidden="true" />
-          </button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            class="hidden text-paper hover:bg-paper/10 sm:inline-flex"
-            :loading="saving"
-            @click="handleSave"
-          >
-            <Save class="size-4" aria-hidden="true" />
-            {{ t('studio.save') }}
-          </Button>
-
-          <LanguageSwitcher theme="dark" class="hidden sm:inline-flex" />
-          <Button
-            variant="lime"
-            size="sm"
-            :loading="adding"
-            :disabled="variantUnavailable"
-            @click="handleAddToCart"
-          >
-            <ShoppingBag class="size-4" aria-hidden="true" />
-            <span class="hidden sm:inline">{{ t('studio.addToBag') }}</span>
-            <span>{{ formatMoney(itemTotal, Currency.USD) }}</span>
-          </Button>
-        </div>
-      </header>
+      <StudioTopBar
+        v-model:auto-snap="autoSnap"
+        v-model:show-print-area="showPrintArea"
+        :product="product"
+        :active-stage="activeStage"
+        :stage-count="stageCount"
+        :dirty="dirty"
+        :saving="saving"
+        :adding="adding"
+        :item-total="itemTotal"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
+        :grouping="grouping"
+        :variant-unavailable="variantUnavailable"
+        @back="goBack"
+        @import="importDesignFile"
+        @export="saveDesignAsFile"
+        @clear="clearStage"
+        @help="helpOpen = true"
+        @open-export="exportOpen = true"
+        @share="openShare"
+        @undo="canvasRef?.undo()"
+        @redo="canvasRef?.redo()"
+        @group="groupSelected"
+        @ungroup="ungroupSelected"
+        @save="handleSave"
+        @add-to-cart="handleAddToCart"
+      />
 
       <div class="relative flex min-h-0 flex-1">
         <!-- 移动端遮罩 -->
@@ -1172,166 +1036,66 @@ function countObjectsForStage(stageId: string): number {
           @click="mobilePanelOpen = false"
         />
 
-        <!-- 工具侧栏 -->
-        <aside
-          class="absolute inset-y-0 left-0 z-40 flex w-[344px] max-w-[92vw] shrink-0 border-r border-line bg-cream transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0"
-          :class="mobilePanelOpen ? 'translate-x-0' : '-translate-x-full'"
-        >
-          <nav class="flex w-[76px] shrink-0 flex-col border-r border-line bg-paper/60 py-3">
-            <button
-              v-for="tool in tools"
-              :key="tool.tool"
-              type="button"
-              class="relative flex flex-col items-center gap-1 px-1 py-3 text-[8px] font-bold tracking-[0.02em] text-ink-muted transition-colors"
-              :class="activeTool === tool.tool ? 'text-ink' : 'hover:text-ink'"
-              @click="selectTool(tool.tool)"
-            >
-              <span
-                v-if="activeTool === tool.tool"
-                class="absolute inset-y-2 left-0 w-0.5 rounded-r bg-brand-500"
-                aria-hidden="true"
-              />
-              <component :is="tool.icon" class="size-[18px]" aria-hidden="true" />
-              {{ tool.label }}
-            </button>
-            <div class="mt-auto px-2">
-              <button
-                type="button"
-                class="flex w-full flex-col items-center gap-1 rounded-xl py-2 text-[8px] font-bold text-ink-muted hover:bg-ink/5"
-                @click="mobilePanelOpen = false"
-              >
-                <Menu class="size-4" aria-hidden="true" />
-                {{ t('common.close') }}
-              </button>
-            </div>
-          </nav>
-
-          <div class="min-w-0 flex-1">
-            <StudioToolPanel
-              :tool="activeTool"
-              :product="product"
-              :products="studioProducts?.items ?? []"
-              :templates="templates ?? []"
-              :cliparts="cliparts ?? []"
-              :categories="categories ?? []"
-              :layers="layers"
-              :selection="optionSelection"
-              :printing-ids="printingIds"
-              :quantity="quantity"
-              :unit-price="unitPrice"
-              :design-price="templatePrice"
-              :selected-layer-id="selection?.id ?? null"
-              :variant-sku="selectedVariant?.sku ?? ''"
-              :variant-available="!variantUnavailable"
-              :drawing-mode="drawingMode"
-              :brush-color="brushColor"
-              :brush-width="brushWidth"
-              @add-text="addText"
-              @add-image="addImage"
-              @add-qr="addQrCode"
-              @add-clipart="addClipart"
-              @add-shape="addShape"
-              @apply-template="applyTemplate"
-              @select-layer="selectLayer"
-              @toggle-visibility="toggleVisibility"
-              @toggle-lock="toggleLock"
-              @move-layer="moveLayer"
-              @rename-layer="renameLayer"
-              @delete-layer="deleteLayer"
-              @change-option="changeOption"
-              @change-product="changeProduct"
-              @toggle-printing="changePrinting"
-              @change-quantity="changeQuantity"
-              @add-to-cart="handleAddToCart"
-              @toggle-drawing="toggleDrawing"
-              @change-brush="changeBrush"
-              @close-panel="mobilePanelOpen = false"
-            />
-          </div>
-        </aside>
+        <StudioToolSidebar
+          :open="mobilePanelOpen"
+          :tools="tools"
+          :active-tool="activeTool"
+          :product="product"
+          :products="studioProducts?.items ?? []"
+          :templates="templates ?? []"
+          :cliparts="cliparts ?? []"
+          :categories="categories ?? []"
+          :layers="layers"
+          :option-selection="optionSelection"
+          :printing-ids="printingIds"
+          :quantity="quantity"
+          :unit-price="unitPrice"
+          :template-price="templatePrice"
+          :selected-layer-id="selection?.id ?? null"
+          :variant-sku="selectedVariant?.sku ?? ''"
+          :variant-unavailable="variantUnavailable"
+          :drawing-mode="drawingMode"
+          :brush-color="brushColor"
+          :brush-width="brushWidth"
+          @select-tool="selectTool"
+          @close="mobilePanelOpen = false"
+          @add-text="addText"
+          @add-image="addImage"
+          @add-qr="addQrCode"
+          @add-clipart="addClipart"
+          @add-shape="addShape"
+          @apply-template="applyTemplate"
+          @select-layer="selectLayer"
+          @toggle-visibility="toggleVisibility"
+          @toggle-lock="toggleLock"
+          @move-layer="moveLayer"
+          @rename-layer="renameLayer"
+          @delete-layer="deleteLayer"
+          @change-option="changeOption"
+          @change-product="changeProduct"
+          @toggle-printing="changePrinting"
+          @change-quantity="changeQuantity"
+          @add-to-cart="handleAddToCart"
+          @toggle-drawing="toggleDrawing"
+          @change-brush="changeBrush"
+        />
 
         <!-- 画布区域 -->
         <main class="flex min-w-0 flex-1 flex-col">
-          <div
-            class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-cream/85 px-3 backdrop-blur sm:px-4"
-          >
-            <div class="flex items-center gap-1">
-              <button
-                v-for="stage in product.stages"
-                :key="stage.id"
-                type="button"
-                class="rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors"
-                :class="
-                  activeStage?.id === stage.id
-                    ? 'bg-ink text-paper'
-                    : 'text-ink-soft hover:bg-ink/5'
-                "
-                @click="switchStage(stage.id)"
-              >
-                {{ labels.stageName(stage) }}
-                <span
-                  v-if="countObjectsForStage(stage.id)"
-                  class="ml-1 inline-block size-1.5 rounded-full bg-brand-500 align-middle"
-                />
-              </button>
-            </div>
-
-            <div class="hidden items-center gap-0.5 rounded-full bg-paper px-1 py-0.5 sm:flex">
-              <button
-                type="button"
-                class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-ink/5 hover:text-ink"
-                :aria-label="t('studio.zoomOut')"
-                @click="zoomOut"
-              >
-                <Minus class="size-3.5" aria-hidden="true" />
-              </button>
-              <span class="w-9 text-center text-[10px] font-semibold text-ink-muted">
-                {{ Math.round(zoom * 100) }}%
-              </span>
-              <button
-                type="button"
-                class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-ink/5 hover:text-ink"
-                :aria-label="t('studio.zoomIn')"
-                @click="zoomIn"
-              >
-                <Plus class="size-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-ink/5 hover:text-ink"
-                :aria-label="t('studio.zoomFit')"
-                @click="fitZoom"
-              >
-                <Maximize2 class="size-3" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                class="grid size-8 place-items-center rounded-full text-ink-muted hover:bg-ink/5 hover:text-ink lg:hidden"
-                :aria-label="t('studio.openTools')"
-                @click="mobilePanelOpen = true"
-              >
-                <Menu class="size-4" aria-hidden="true" />
-              </button>
-              <button
-                v-if="selection"
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1.5 text-[10px] font-semibold text-ink hover:bg-paper-deep xl:hidden"
-                @click="openProperties"
-              >
-                <SlidersHorizontal class="size-3" aria-hidden="true" />
-                {{ t('studio.editLayer') }}
-              </button>
-              <span
-                class="hidden items-center gap-1.5 rounded-full bg-paper px-2.5 py-1 text-[9px] font-semibold text-ink-muted sm:inline-flex"
-              >
-                <Sparkles class="size-3 text-brand-500" aria-hidden="true" />
-                {{ templatePrice > 0 ? t('studio.templateApplied') : t('studio.printAreaCanvas') }}
-              </span>
-            </div>
-          </div>
+          <StudioStageBar
+            :stages="product.stages"
+            :active-stage-id="activeStageId"
+            :zoom="zoom"
+            :has-selection="Boolean(selection)"
+            :template-applied="templatePrice > 0"
+            :object-counts="stageObjectCounts"
+            @switch-stage="switchStage"
+            @zoom-in="zoomIn"
+            @zoom-out="zoomOut"
+            @zoom-fit="fitZoom"
+            @open-tools="mobilePanelOpen = true"
+            @open-properties="openProperties"
+          />
 
           <div class="relative min-h-0 flex-1">
             <StudioCanvas
@@ -1369,39 +1133,8 @@ function countObjectsForStage(stageId: string): number {
           </div>
         </main>
 
-        <!-- 桌面端属性面板 -->
-        <aside class="hidden w-[300px] shrink-0 border-l border-line bg-cream xl:block">
-          <StudioProperties
-            :selection="selection"
-            :fonts="fonts ?? []"
-            :design-name="designName"
-            :product-name="product.name"
-            :stage-name="activeStage ? labels.stageName(activeStage) : t('studio.stageFront')"
-            :saving="saving"
-            :dirty="dirty"
-            :print-aspect="
-              activeStage ? activeStage.printArea.width / activeStage.printArea.height : 1
-            "
-            @update="updateSelection"
-            @rename="renameDesign"
-            @save="handleSave"
-            @duplicate="canvasRef?.duplicateSelected()"
-            @delete="canvasRef?.deleteSelected()"
-            @replace-image="replaceImage"
-            @mask-image="applyImageMask"
-            @crop-image="cropImage"
-          />
-        </aside>
-      </div>
-
-      <!-- 移动端属性面板 -->
-      <SideSheet
-        v-model:open="mobilePropertiesOpen"
-        :title="t('studio.editLayer')"
-        side="right"
-        class="max-w-sm bg-cream xl:hidden"
-      >
-        <StudioProperties
+        <StudioPropertiesPanel
+          v-model:mobile-open="mobilePropertiesOpen"
           :selection="selection"
           :fonts="fonts ?? []"
           :design-name="designName"
@@ -1409,9 +1142,7 @@ function countObjectsForStage(stageId: string): number {
           :stage-name="activeStage ? labels.stageName(activeStage) : t('studio.stageFront')"
           :saving="saving"
           :dirty="dirty"
-          :print-aspect="
-            activeStage ? activeStage.printArea.width / activeStage.printArea.height : 1
-          "
+          :print-aspect="printAspect"
           @update="updateSelection"
           @rename="renameDesign"
           @save="handleSave"
@@ -1420,52 +1151,17 @@ function countObjectsForStage(stageId: string): number {
           @replace-image="replaceImage"
           @mask-image="applyImageMask"
           @crop-image="cropImage"
-          @close-panel="mobilePropertiesOpen = false"
         />
-      </SideSheet>
+      </div>
 
-      <!-- 加入购物袋提示 -->
-      <Modal
+      <StudioAddedDialog
         v-model:open="addedOpen"
-        :title="t('studio.addedTitle')"
-        :description="t('studio.addedBody')"
-      >
-        <div class="flex items-center gap-4 rounded-2xl border border-line bg-paper p-3">
-          <img
-            :src="addedSummary.thumbnail"
-            :alt="t('home.imageAlt')"
-            class="size-20 rounded-xl border border-line bg-[#efe9df] object-cover"
-          />
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-ink">{{ addedSummary.name }}</p>
-            <p class="mt-0.5 text-[11px] text-ink-muted">
-              {{
-                t('studio.addedMeta', {
-                  count: quantity,
-                  design:
-                    templatePrice > 0 ? t('studio.templateIncluded') : t('studio.customDesign'),
-                })
-              }}
-            </p>
-            <p class="mt-1 text-sm font-semibold text-ink">
-              {{ formatMoney(addedSummary.total, Currency.USD) }}
-            </p>
-          </div>
-          <span class="grid size-8 shrink-0 place-items-center rounded-full bg-lime">
-            <Check class="size-4 text-ink" aria-hidden="true" />
-          </span>
-        </div>
-
-        <div class="mt-5 flex flex-col gap-2 sm:flex-row">
-          <Button variant="outline" block @click="continueDesigning">{{
-            t('studio.keepDesigning')
-          }}</Button>
-          <Button block @click="goToBag">
-            {{ t('common.viewBag') }}
-            <ArrowRight class="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </Modal>
+        :summary="addedSummary"
+        :quantity="quantity"
+        :has-template="templatePrice > 0"
+        @keep-designing="continueDesigning"
+        @view-bag="goToBag"
+      />
 
       <StudioHelpDialog v-model:open="helpOpen" />
 

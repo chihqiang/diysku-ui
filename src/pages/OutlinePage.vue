@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import ImageOutlinePanel from '@/components/outline/ImageOutlinePanel.vue'
+import { ImageOutlinePanel } from '@/components/outline'
 
 const { t } = useI18n()
 

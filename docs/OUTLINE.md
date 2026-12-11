@@ -147,13 +147,15 @@ paid → in_production → completed
 ```text
 src/pages/OutlinePage.vue
 src/components/outline/
+  index.ts                   对外公开入口
   ImageOutlinePanel.vue      状态、自动更新、提交询价
-  OutlineUploadPanel.vue     空状态上传
-  OutlinePreview.vue         预览和孔洞定位
-  OutlineParameters.vue      v-model 参数面板
-  OutlineDownloads.vue       下载操作
-  OutlineRequestDialog.vue   询价弹窗
-  types.ts                   局部类型
+  workspace/
+    OutlineUploadPanel.vue   空状态上传
+    OutlinePreview.vue       预览和孔洞定位
+    OutlineParameters.vue    v-model 参数面板
+    OutlineDownloads.vue     下载操作
+    OutlineRequestDialog.vue 询价弹窗
+    types.ts                 局部类型
 src/utils/image-outline.ts
 src/utils/opencv-outline.ts
 ```
