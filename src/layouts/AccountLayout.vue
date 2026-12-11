@@ -1,6 +1,14 @@
 /** 账户中心页面布局。 */
 <script setup lang="ts">
-import { LayoutDashboard, LogOut, Package, Palette, Settings, User } from 'lucide-vue-next'
+import {
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  Palette,
+  Settings,
+  User,
+} from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,6 +26,7 @@ const { t } = useI18n()
 const links = computed(() => [
   { label: t('account.overview'), to: '/account', icon: User, exact: true },
   { label: t('account.orders'), to: '/account/orders', icon: Package },
+  { label: t('account.outlineRequests'), to: '/account/outline-requests', icon: ClipboardList },
   { label: t('account.savedDesigns'), to: '/account/designs', icon: Palette },
   { label: t('account.profileSettings'), to: '/account/settings', icon: Settings },
 ])

@@ -1,54 +1,58 @@
 <script setup lang="ts">
-import { Download, ImagePlus, Loader2, Sparkles, Upload } from 'lucide-vue-next'
-import { computed, reactive, ref, watch } from 'vue'
+import { Loader2 } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
-import { Button } from '@/components/ui/button'
-import Input from '@/components/ui/Input.vue'
-import Slider from '@/components/ui/Slider.vue'
-import Switch from '@/components/ui/Switch.vue'
+import OutlineDownloads from '@/components/outline/OutlineDownloads.vue'
+import OutlineParameters from '@/components/outline/OutlineParameters.vue'
+import OutlinePreview from '@/components/outline/OutlinePreview.vue'
+import OutlineRequestDialog from '@/components/outline/OutlineRequestDialog.vue'
+import OutlineUploadPanel from '@/components/outline/OutlineUploadPanel.vue'
+import type { OutlineDownloadKind, OutlineHoleState } from '@/components/outline/types'
+import { createOutlineRequest } from '@/services/outline-request.service'
+import { useAuthStore } from '@/stores/auth'
 import type { OutlineResult } from '@/utils/image-outline'
 import {
   DEFAULT_OUTLINE_OPTIONS,
   createImageOutline,
-  hasOutlineCache,
   downloadOutlineFile,
   downloadOutlineZip,
+  hasOutlineCache,
   type OutlineOptions,
 } from '@/utils/image-outline'
 
 const { t } = useI18n()
+const router = useRouter()
+const auth = useAuthStore()
 
-const options = reactive<OutlineOptions>({ ...DEFAULT_OUTLINE_OPTIONS })
+const options = ref<OutlineOptions>({ ...DEFAULT_OUTLINE_OPTIONS })
+const holeState = ref<OutlineHoleState>({ enabled: false, x: 50, y: 50, radius: 12 })
 const result = ref<OutlineResult | null>(null)
 const fileName = ref('')
 const busy = ref(false)
 const error = ref('')
 const input = ref<HTMLInputElement | null>(null)
-const previewImage = ref<HTMLImageElement | null>(null)
-const holeState = reactive({ enabled: false, x: 50, y: 50, radius: 12 })
 const currentFile = ref<File | null>(null)
 const requestId = ref(0)
 const pendingRefresh = ref(false)
+const requestOpen = ref(false)
+const submitting = ref(false)
 
-const palette = ['#ff00ff', '#191713', '#ff4d00', '#d9f24f', '#2f4b7c', '#ffffff']
 const outputName = computed(() => fileName.value.replace(/\.[^.]+$/, '') || 'outline')
 
-/**
- * 重新生成当前预览。
- */
 async function processFile(file: File, showBusy = true): Promise<void> {
   const id = ++requestId.value
   if (showBusy) busy.value = true
   error.value = ''
   try {
     const next = await createImageOutline(file, {
-      ...options,
-      hole: holeState.enabled
+      ...options.value,
+      hole: holeState.value.enabled
         ? {
-            x: holeState.x / 100,
-            y: holeState.y / 100,
-            radius: holeState.radius / 100,
+            x: holeState.value.x / 100,
+            y: holeState.value.y / 100,
+            radius: holeState.value.radius / 100,
           }
         : null,
     })
@@ -88,7 +92,7 @@ async function scheduleRefresh(): Promise<void> {
     pendingRefresh.value = true
     return
   }
-  await processFile(currentFile.value, !hasOutlineCache(currentFile.value, options))
+  await processFile(currentFile.value, !hasOutlineCache(currentFile.value, options.value))
   if (pendingRefresh.value) {
     pendingRefresh.value = false
     await scheduleRefresh()
@@ -107,9 +111,6 @@ watch(
   { deep: true },
 )
 
-/**
- * 处理本地透明图片。
- */
 async function handleFile(event: Event): Promise<void> {
   const target = event.target as HTMLInputElement
   const file = target.files?.[0]
@@ -127,9 +128,7 @@ async function handleFile(event: Event): Promise<void> {
   await processFile(file, true)
 }
 
-function download(
-  kind: 'svg' | 'mask' | 'final' | 'inner' | 'flipped' | 'outer' | 'flippedOuter',
-): void {
+function download(kind: OutlineDownloadKind): void {
   if (!result.value) return
   const svg =
     kind === 'svg'
@@ -156,30 +155,82 @@ function download(
         : result.value.finalUrl
   downloadOutlineFile(image, `${outputName.value}-${kind}.png`)
 }
+
 async function downloadAll(): Promise<void> {
   if (!result.value) return
   await downloadOutlineZip(result.value, outputName.value)
 }
 
-function placeHole(event: MouseEvent): void {
-  if (!holeState.enabled || !result.value || !currentFile.value) return
-  const image = previewImage.value
-  if (!image) return
-  const rect = image.getBoundingClientRect()
-  const aspect = result.value.width / result.value.height
-  let drawWidth = rect.width
-  let drawHeight = rect.width / aspect
-  if (drawHeight > rect.height) {
-    drawHeight = rect.height
-    drawWidth = rect.height * aspect
+function openRequest(): void {
+  if (!auth.isAuthenticated) {
+    void router.push({ name: 'login', query: { redirect: '/outline' } })
+    return
   }
-  const offsetX = (rect.width - drawWidth) / 2
-  const offsetY = (rect.height - drawHeight) / 2
-  const x = ((event.clientX - rect.left - offsetX) / drawWidth) * 100
-  const y = ((event.clientY - rect.top - offsetY) / drawHeight) * 100
-  if (x < 0 || x > 100 || y < 0 || y > 100) return
-  holeState.x = Math.round(x)
-  holeState.y = Math.round(y)
+  requestOpen.value = true
+}
+
+function placeHole(x: number, y: number): void {
+  if (!holeState.value.enabled) return
+  holeState.value.x = x
+  holeState.value.y = y
+}
+
+async function submitRequest(payload: {
+  name: string
+  email: string
+  notes: string
+}): Promise<void> {
+  if (!result.value || !auth.user || submitting.value) return
+  submitting.value = true
+  try {
+    const request = await createOutlineRequest({
+      userId: auth.user.id,
+      contactName: payload.name,
+      contactEmail: payload.email,
+      notes: payload.notes || undefined,
+      sourceName: fileName.value,
+      previewUrl: result.value.previewUrl,
+      width: result.value.width,
+      height: result.value.height,
+      parameters: {
+        threshold: options.value.threshold,
+        simplifyTolerance: options.value.simplifyTolerance,
+        smoothness: options.value.smoothness,
+        color: options.value.color,
+        lineWidth: options.value.lineWidth,
+        outerWidth: options.value.outerWidth,
+        rotation: options.value.rotation,
+        autoRotate: options.value.autoRotate,
+        trim: options.value.trim,
+        preserveOriginalSize: options.value.preserveOriginalSize,
+        allSubjects: options.value.allSubjects,
+        hole: holeState.value.enabled
+          ? {
+              x: holeState.value.x / 100,
+              y: holeState.value.y / 100,
+              radius: holeState.value.radius / 100,
+            }
+          : null,
+      },
+      files: {
+        svg: result.value.svg,
+        svgReal: result.value.svgReal,
+        flippedSvg: result.value.flippedSvg,
+        flippedSvgReal: result.value.flippedSvgReal,
+        outerSvg: result.value.outerSvg,
+        flippedOuterSvg: result.value.flippedOuterSvg,
+        maskUrl: result.value.maskUrl,
+        innerUrl: result.value.innerUrl,
+        finalUrl: result.value.finalUrl,
+      },
+    })
+    requestOpen.value = false
+    await router.push({ name: 'account-outline-request-detail', params: { id: request.id } })
+  } catch {
+    error.value = t('outlinePage.requestError')
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -211,307 +262,43 @@ function placeHole(event: MouseEvent): void {
     </div>
 
     <div
-      v-if="busy"
+      v-if="busy && !result"
       class="mt-4 flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-paper text-xs text-ink-muted"
     >
       <Loader2 class="size-6 animate-spin text-brand-500" aria-hidden="true" />
       {{ t('outlinePage.processing') }}
     </div>
 
-    <div v-else-if="!result" class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <button
-        type="button"
-        class="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-ink/25 bg-paper px-6 text-center transition-colors hover:border-ink/50 hover:bg-paper-deep"
-        :disabled="busy"
-        @click="input?.click()"
-      >
-        <span class="grid size-14 place-items-center rounded-full bg-ink text-paper">
-          <Upload class="size-6" aria-hidden="true" />
-        </span>
-        <span class="mt-4 text-sm font-semibold text-ink">{{ t('outlinePage.upload') }}</span>
-        <span class="mt-1 max-w-sm text-[11px] leading-relaxed text-ink-muted">{{
-          t('outlinePage.uploadBody')
-        }}</span>
-      </button>
-
-      <div class="space-y-3">
-        <div class="rounded-2xl bg-lime/30 p-4">
-          <p class="flex items-center gap-2 text-[11px] font-semibold text-ink">
-            <Sparkles class="size-3.5" aria-hidden="true" />
-            {{ t('outlinePage.tipTitle') }}
-          </p>
-          <p class="mt-1 text-[10px] leading-relaxed text-ink/70">{{ t('outlinePage.tipBody') }}</p>
-        </div>
-        <div class="rounded-2xl border border-line bg-paper p-4">
-          <p class="flex items-center gap-2 text-[11px] font-semibold text-ink">
-            <ImagePlus class="size-3.5 text-brand-500" aria-hidden="true" />
-            OpenCV.js · PNG / WebP · Alpha
-          </p>
-          <p class="mt-1 text-[10px] leading-relaxed text-ink-muted">
-            {{ t('outlinePage.footnote') }}
-          </p>
-        </div>
-      </div>
-    </div>
+    <OutlineUploadPanel v-else-if="!result" class="mt-4" :busy="busy" @pick="input?.click()" />
 
     <div v-else class="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
-      <div class="min-w-0 space-y-4">
-        <div class="relative overflow-hidden rounded-2xl border border-line bg-[#efe9df]">
-          <div class="flex min-h-[420px] items-center justify-center p-4 sm:p-6">
-            <img
-              ref="previewImage"
-              :src="result.previewUrl"
-              :alt="t('outlinePage.preview')"
-              class="max-h-[560px] max-w-full object-contain shadow-[0_18px_60px_-24px_rgba(25,23,19,0.5)]"
-              :class="holeState.enabled ? 'cursor-crosshair' : ''"
-              @click="placeHole"
-            />
-          </div>
-          <div
-            v-if="busy"
-            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-paper/65 backdrop-blur-[1px]"
-            role="status"
-            aria-live="polite"
-          >
-            <Loader2 class="size-6 animate-spin text-brand-500" aria-hidden="true" />
-            <span class="text-[11px] font-semibold text-ink">{{ t('outlinePage.updating') }}</span>
-          </div>
-          <p
-            v-if="holeState.enabled"
-            class="border-t border-line bg-cream px-3 py-2 text-center text-[10px] text-ink-muted"
-          >
-            {{ t('outlinePage.holeHint') }}
-          </p>
-        </div>
-
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3"
-        >
-          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-ink-muted">
-            <span>{{ t('outlinePage.size', { width: result.width, height: result.height }) }}</span>
-            <span>{{ t('outlinePage.points', { count: result.points.length }) }}</span>
-          </div>
-          <button
-            type="button"
-            class="text-[10px] font-semibold text-ink underline"
-            @click="input?.click()"
-          >
-            {{ t('outlinePage.replace') }}
-          </button>
-        </div>
-
-        <div class="rounded-2xl border border-line bg-paper p-4">
-          <div class="flex items-center justify-between gap-3">
-            <p class="text-[11px] font-bold tracking-[0.1em] text-ink uppercase">
-              {{ t('outlinePage.downloads') }}
-            </p>
-            <Button variant="primary" size="sm" :disabled="busy" @click="downloadAll">
-              <Download class="size-3.5" aria-hidden="true" />
-              {{ t('outlinePage.downloadZip') }}
-            </Button>
-          </div>
-          <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Button variant="outline" size="sm" @click="download('svg')">{{
-              t('outlinePage.downloadSvg')
-            }}</Button>
-            <Button variant="outline" size="sm" @click="download('mask')">{{
-              t('outlinePage.downloadMask')
-            }}</Button>
-            <Button variant="outline" size="sm" @click="download('final')">{{
-              t('outlinePage.downloadFinal')
-            }}</Button>
-            <Button variant="outline" size="sm" @click="download('inner')">{{
-              t('outlinePage.downloadInner')
-            }}</Button>
-            <Button variant="outline" size="sm" @click="download('flipped')">{{
-              t('outlinePage.downloadFlipped')
-            }}</Button>
-            <template v-if="result.outerPath">
-              <Button variant="outline" size="sm" @click="download('outer')">{{
-                t('outlinePage.downloadOuter')
-              }}</Button>
-              <Button variant="outline" size="sm" @click="download('flippedOuter')">{{
-                t('outlinePage.downloadFlippedOuter')
-              }}</Button>
-            </template>
-          </div>
-        </div>
+      <div class="space-y-4">
+        <OutlinePreview
+          :result="result"
+          :busy="busy"
+          :hole-enabled="holeState.enabled"
+          :file-name="fileName"
+          @place-hole="placeHole"
+          @replace="input?.click()"
+        />
+        <OutlineDownloads
+          :result="result"
+          :busy="busy"
+          @download="download"
+          @request="openRequest"
+          @zip="downloadAll"
+        />
       </div>
-
-      <aside
-        class="min-w-0 xl:sticky xl:top-24 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1"
-      >
-        <div class="rounded-2xl border border-line bg-paper p-4">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-bold tracking-[0.1em] text-ink uppercase">
-              {{ t('outlinePage.parameters') }}
-            </p>
-            <span v-if="busy" class="text-[10px] text-ink-muted">{{
-              t('outlinePage.updating')
-            }}</span>
-          </div>
-
-          <div class="mt-4 space-y-3">
-            <div>
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] font-bold tracking-[0.1em] text-ink-muted uppercase">{{
-                  t('outlinePage.lineWidth')
-                }}</label>
-                <span class="text-[10px] text-ink-muted">{{ options.lineWidth }} px</span>
-              </div>
-              <Slider v-model="options.lineWidth" :min="1" :max="12" :step="0.5" class="mt-2" />
-            </div>
-            <div>
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] font-bold tracking-[0.1em] text-ink-muted uppercase">{{
-                  t('outlinePage.outerWidth')
-                }}</label>
-                <span class="text-[10px] text-ink-muted">{{ options.outerWidth }} px</span>
-              </div>
-              <Slider v-model="options.outerWidth" :min="0" :max="24" :step="1" class="mt-2" />
-            </div>
-            <div>
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] font-bold tracking-[0.1em] text-ink-muted uppercase">{{
-                  t('outlinePage.detail')
-                }}</label>
-                <span class="text-[10px] text-ink-muted">{{
-                  options.simplifyTolerance.toFixed(1)
-                }}</span>
-              </div>
-              <Slider
-                v-model="options.simplifyTolerance"
-                :min="0.2"
-                :max="5"
-                :step="0.1"
-                class="mt-2"
-              />
-            </div>
-            <div>
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] font-bold tracking-[0.1em] text-ink-muted uppercase">{{
-                  t('outlinePage.smoothness')
-                }}</label>
-                <span class="text-[10px] text-ink-muted"
-                  >{{ Math.round(options.smoothness * 100) }}%</span
-                >
-              </div>
-              <Slider v-model="options.smoothness" :min="0" :max="1" :step="0.05" class="mt-2" />
-            </div>
-          </div>
-
-          <div class="mt-4 border-t border-line pt-3">
-            <p class="text-[10px] font-bold tracking-[0.1em] text-ink uppercase">
-              {{ t('outlinePage.rotation') }}
-            </p>
-            <div class="mt-2 flex items-center justify-between rounded-lg bg-cream px-2 py-1.5">
-              <span class="text-[10px] text-ink-muted">{{ t('outlinePage.autoRotate') }}</span>
-              <Switch
-                v-model="options.autoRotate"
-                :disabled="!holeState.enabled"
-                :label="t('outlinePage.autoRotate')"
-              />
-            </div>
-            <div :class="options.autoRotate ? 'pointer-events-none opacity-40' : ''">
-              <Slider v-model="options.rotation" :min="-180" :max="180" :step="1" class="mt-2" />
-            </div>
-            <p v-if="options.autoRotate" class="mt-1 text-[9px] leading-relaxed text-ink-muted">
-              {{ t('outlinePage.autoRotateHint') }}
-            </p>
-
-            <div class="mt-3 rounded-xl border border-line bg-cream p-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold tracking-[0.1em] text-ink uppercase">{{
-                  t('outlinePage.hole')
-                }}</span>
-                <Switch v-model="holeState.enabled" :label="t('outlinePage.hole')" />
-              </div>
-              <template v-if="holeState.enabled">
-                <div class="mt-2 flex items-center justify-between">
-                  <span class="text-[10px] text-ink-muted">{{ t('outlinePage.holeX') }}</span>
-                  <span class="text-[10px] text-ink-muted">{{ holeState.x }}%</span>
-                </div>
-                <Slider v-model="holeState.x" :min="0" :max="100" :step="1" class="mt-1" />
-                <div class="mt-1 flex items-center justify-between">
-                  <span class="text-[10px] text-ink-muted">{{ t('outlinePage.holeY') }}</span>
-                  <span class="text-[10px] text-ink-muted">{{ holeState.y }}%</span>
-                </div>
-                <Slider v-model="holeState.y" :min="0" :max="100" :step="1" class="mt-1" />
-                <div class="mt-1 flex items-center justify-between">
-                  <span class="text-[10px] text-ink-muted">{{ t('outlinePage.holeRadius') }}</span>
-                  <span class="text-[10px] text-ink-muted">{{ holeState.radius }}%</span>
-                </div>
-                <Slider v-model="holeState.radius" :min="2" :max="35" :step="1" class="mt-1" />
-              </template>
-            </div>
-          </div>
-
-          <div class="mt-4 border-t border-line pt-3">
-            <p class="text-[10px] font-bold tracking-[0.1em] text-ink uppercase">
-              {{ t('outlinePage.output') }}
-            </p>
-            <div class="mt-2 space-y-2">
-              <div class="flex items-center justify-between rounded-lg bg-cream px-2 py-1.5">
-                <span class="text-[10px] text-ink-muted">{{ t('outlinePage.preserveSize') }}</span>
-                <Switch
-                  v-model="options.preserveOriginalSize"
-                  :label="t('outlinePage.preserveSize')"
-                />
-              </div>
-              <p class="text-[9px] leading-relaxed text-ink-muted">
-                {{ t('outlinePage.sizeHint') }}
-              </p>
-              <div class="flex items-center justify-between rounded-lg bg-cream px-2 py-1.5">
-                <span class="text-[10px] text-ink-muted">{{ t('outlinePage.trim') }}</span>
-                <Switch v-model="options.trim" :label="t('outlinePage.trim')" />
-              </div>
-              <div class="flex items-center justify-between rounded-lg bg-cream px-2 py-1.5">
-                <span class="text-[10px] text-ink-muted">{{ t('outlinePage.allSubjects') }}</span>
-                <Switch v-model="options.allSubjects" :label="t('outlinePage.allSubjects')" />
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-4 border-t border-line pt-3">
-            <p class="text-[10px] font-bold tracking-[0.1em] text-ink uppercase">
-              {{ t('outlinePage.color') }}
-            </p>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-              <input
-                v-model="options.color"
-                type="color"
-                class="size-8 cursor-pointer rounded-lg border border-line bg-transparent p-0.5"
-              />
-              <button
-                v-for="color in palette"
-                :key="color"
-                type="button"
-                class="size-6 rounded-full border border-line"
-                :class="
-                  options.color === color ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper' : ''
-                "
-                :style="{ backgroundColor: color }"
-                :aria-label="color"
-                @click="options.color = color"
-              />
-            </div>
-            <label
-              class="mt-3 block text-[10px] font-bold tracking-[0.1em] text-ink-muted uppercase"
-              >{{ t('outlinePage.threshold') }}</label
-            >
-            <div class="mt-2 flex items-center gap-2">
-              <Input
-                v-model="options.threshold"
-                type="number"
-                min="1"
-                max="254"
-                class="h-8 text-xs"
-              />
-              <span class="text-[10px] text-ink-muted">alpha</span>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <OutlineParameters v-model:options="options" v-model:hole-state="holeState" :busy="busy" />
     </div>
+
+    <OutlineRequestDialog
+      :open="requestOpen"
+      :submitting="submitting"
+      :default-name="auth.user?.name ?? ''"
+      :default-email="auth.user?.email ?? ''"
+      @update:open="requestOpen = $event"
+      @submit="submitRequest"
+    />
   </div>
 </template>

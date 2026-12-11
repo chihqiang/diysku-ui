@@ -88,6 +88,44 @@ File
 | 保持原始尺寸 | 桌面最高 3000px，移动端最高 2000px   |
 | 裁切空白边缘 | 默认开启，紧贴轮廓并保留 20px 内边距 |
 
+## 询价与报价流程
+
+轮廓是按难度人工报价的服务，不进入普通商品购物车。
+
+```text
+用户生成轮廓
+→ 提交询价（登录）
+→ 账户中心「轮廓询价」
+→ 后台技术评估：难度 / 报价 / 工期 / 备注
+→ 用户接受报价
+→ 模拟付款
+→ 生成 OUT-XXXXX 轮廓订单号
+```
+
+### 存储
+
+- 询价元数据：IndexedDB `diysku-outline-requests` / `requests`
+- 生产文件：IndexedDB `diysku-outline-files` / `files`
+- Mock API：`/api/outline-requests`
+
+### 页面
+
+```text
+/outline                         生成并提交询价
+/account/outline-requests       用户询价列表
+/account/outline-requests/:id   用户查看报价、接受、付款
+/admin/outline-requests         技术评估和报价
+```
+
+### 状态
+
+```text
+submitted → reviewing → quoted → accepted → paid
+paid → in_production → completed
+```
+
+当前是纯前端 Mock：报价和订单只存在当前浏览器，跨设备交付生产文件需要后端上传。
+
 ## 输出文件
 
 | 文件                    | 内容              |
@@ -108,7 +146,14 @@ File
 
 ```text
 src/pages/OutlinePage.vue
-src/components/outline/ImageOutlinePanel.vue
+src/components/outline/
+  ImageOutlinePanel.vue      状态、自动更新、提交询价
+  OutlineUploadPanel.vue     空状态上传
+  OutlinePreview.vue         预览和孔洞定位
+  OutlineParameters.vue      v-model 参数面板
+  OutlineDownloads.vue       下载操作
+  OutlineRequestDialog.vue   询价弹窗
+  types.ts                   局部类型
 src/utils/image-outline.ts
 src/utils/opencv-outline.ts
 ```

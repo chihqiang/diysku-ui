@@ -22,6 +22,7 @@ import * as catalogApi from '@/mocks/api/catalog'
 import * as designApi from '@/mocks/api/designs'
 import * as orderApi from '@/mocks/api/orders'
 import * as shareApi from '@/mocks/api/shares'
+import * as outlineApi from '@/mocks/api/outline-requests'
 
 /**
  * 把接口异常转换为标准的错误响应包。
@@ -339,6 +340,69 @@ export const handlers = [
   http.get('/api/shares/:id', async ({ params }) => {
     try {
       return ok((await shareApi.getSharedDesign(String(params.id))) ?? null)
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.post('/api/outline-requests', async ({ request }) => {
+    try {
+      const body = (await request.json()) as Parameters<typeof outlineApi.createOutlineRequest>[0]
+      return ok(await outlineApi.createOutlineRequest(body), { status: 201 })
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.get('/api/outline-requests', async ({ request }) => {
+    const url = new URL(request.url)
+    const query = Object.fromEntries(url.searchParams.entries()) as never
+    return ok(await outlineApi.listOutlineRequests(query))
+  }),
+  http.get('/api/outline-requests/:id/files', async ({ params }) => {
+    try {
+      return ok((await outlineApi.getOutlineRequestFiles(String(params.id))) ?? null)
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.get('/api/outline-requests/:id', async ({ params }) => {
+    try {
+      return ok((await outlineApi.getOutlineRequest(String(params.id))) ?? null)
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.patch('/api/outline-requests/:id/quote', async ({ params, request }) => {
+    try {
+      return ok(
+        await outlineApi.quoteOutlineRequest(
+          String(params.id),
+          (await request.json()) as Parameters<typeof outlineApi.quoteOutlineRequest>[1],
+        ),
+      )
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.patch('/api/outline-requests/:id/accept', async ({ params }) => {
+    try {
+      return ok(await outlineApi.acceptOutlineQuote(String(params.id)))
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.patch('/api/outline-requests/:id/pay', async ({ params }) => {
+    try {
+      return ok(await outlineApi.payOutlineRequest(String(params.id)))
+    } catch (error) {
+      return fail(error)
+    }
+  }),
+  http.patch('/api/outline-requests/:id/status', async ({ params, request }) => {
+    try {
+      const body = (await request.json()) as {
+        status: Parameters<typeof outlineApi.updateOutlineRequestStatus>[1]
+      }
+      return ok(await outlineApi.updateOutlineRequestStatus(String(params.id), body.status))
     } catch (error) {
       return fail(error)
     }

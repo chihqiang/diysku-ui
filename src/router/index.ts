@@ -89,6 +89,18 @@ const router = createRouter({
               meta: { title: 'Order details', requiresAuth: true },
             },
             {
+              path: 'outline-requests',
+              name: 'account-outline-requests',
+              component: () => import('@/pages/account/AccountOutlineRequestsPage.vue'),
+              meta: { title: 'Outline quotes', requiresAuth: true },
+            },
+            {
+              path: 'outline-requests/:id',
+              name: 'account-outline-request-detail',
+              component: () => import('@/pages/account/AccountOutlineRequestDetailPage.vue'),
+              meta: { title: 'Outline quote', requiresAuth: true },
+            },
+            {
               path: 'designs',
               name: 'account-designs',
               component: () => import('@/pages/account/AccountDesignsPage.vue'),
@@ -138,6 +150,12 @@ const router = createRouter({
           name: 'admin-orders',
           component: () => import('@/pages/admin/AdminOrdersPage.vue'),
           meta: { title: 'Orders', requiresAuth: true, requiresAdmin: true },
+        },
+        {
+          path: 'outline-requests',
+          name: 'admin-outline-requests',
+          component: () => import('@/pages/admin/AdminOutlineRequestsPage.vue'),
+          meta: { title: 'Outline quotes', requiresAuth: true, requiresAdmin: true },
         },
         {
           path: 'products',

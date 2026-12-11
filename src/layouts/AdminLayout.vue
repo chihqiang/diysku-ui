@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {
   ArrowUpRight,
+  ClipboardList,
   LayoutDashboard,
   Library,
   LogOut,
@@ -28,6 +29,7 @@ const { t } = useI18n()
 const navItems = computed(() => [
   { label: t('admin.dashboard'), to: '/admin', icon: LayoutDashboard, exact: true },
   { label: t('admin.orders'), to: '/admin/orders', icon: ShoppingBag },
+  { label: t('admin.outlineRequests'), to: '/admin/outline-requests', icon: ClipboardList },
   { label: t('admin.products'), to: '/admin/products', icon: Package },
   { label: t('admin.library'), to: '/admin/library', icon: Library },
   { label: t('admin.settings'), to: '/admin/settings', icon: Settings },

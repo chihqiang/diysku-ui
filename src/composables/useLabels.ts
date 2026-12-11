@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import type { Category, PaymentMethod, ProductAvailability, ProductStage } from '@/types'
 import {
   DesignStatus,
+  OutlineDifficulty,
+  OutlineRequestStatus,
   OrderStatus,
   PaymentMethod as PaymentMethodEnum,
   PaymentStatus,
@@ -49,6 +51,8 @@ export interface Labels {
   productStatus: (status: ProductStatus) => string
   availability: (status: ProductAvailability) => string
   designStatus: (status: DesignStatus) => string
+  outlineStatus: (status: OutlineRequestStatus) => string
+  outlineDifficulty: (difficulty: OutlineDifficulty) => string
   optionName: (name: string) => string
   categoryName: (category: Category) => string
   categoryDescription: (category: Category) => string
@@ -81,6 +85,8 @@ export function useLabels(): Labels {
     productStatus: (status) => t(`status.product.${status}`),
     availability: (status) => t(`status.availability.${availabilityKeys[status] ?? 'inStock'}`),
     designStatus: (status) => t(`status.design.${status}`),
+    outlineStatus: (status) => t(`status.outline.${status}`),
+    outlineDifficulty: (difficulty) => t(`status.outlineDifficulty.${difficulty}`),
     optionName,
     categoryName: (category) => {
       const key = `catalog.categories.${category.slug}`
