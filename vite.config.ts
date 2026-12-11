@@ -22,6 +22,20 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 1200,
+    // OpenCV.js is a single lazy ~10 MB chunk used only by /outline.
+    chunkSizeWarningLimit: 11_000,
+    rollupOptions: {
+      onwarn(warning, warn) {
+        // OpenCV.js keeps Emscripten Node fallbacks for fs/path/crypto.
+        // They are never reached in the browser build.
+        if (
+          warning.message.includes('has been externalized for browser compatibility') &&
+          /Module "(fs|path|crypto)" has been externalized/.test(warning.message)
+        ) {
+          return
+        }
+        warn(warning)
+      },
+    },
   },
 })

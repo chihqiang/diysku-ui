@@ -237,9 +237,10 @@ outlinePage.downloadSvg
 
 不是几何库的精确 polygon buffer，尖角和圆弧可能有差异。
 
-### 4. 构建大 chunk 警告
+### 4. 构建大 chunk
 
-OpenCV 构建导致大 chunk 警告。它是懒加载资源，不影响首页首屏，但 CI 仍会看到警告。
+OpenCV.js 是约 10MB 的懒加载 chunk，只由 `/outline` 使用，不影响首页首屏。
+构建配置已将 `chunkSizeWarningLimit` 调整到 11MB，避免这个已知资源持续触发警告。
 
 ### 5. 移动端没有真实设备测试
 
