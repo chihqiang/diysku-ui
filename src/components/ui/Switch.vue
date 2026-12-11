@@ -3,12 +3,13 @@
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 
 const model = defineModel<boolean>({ default: false })
-defineProps<{ id?: string; disabled?: boolean }>()
+defineProps<{ id?: string; disabled?: boolean; label?: string }>()
 </script>
 
 <template>
   <SwitchRoot
     :id="id"
+    :aria-label="label || undefined"
     v-model="model"
     :disabled="disabled"
     class="relative h-6 w-11 shrink-0 rounded-full bg-ink/15 transition-colors data-[state=checked]:bg-brand-500"

@@ -54,6 +54,7 @@ Vue 3 · TypeScript · Tailwind CSS · Fabric.js · vue-i18n · jsPDF · MSW Moc
 - 多选、组合 / 取消组合，以及打印区域自动吸附开关
 - 属性面板：文案、字体、字号、对齐、字距、行高、颜色、不透明度和旋转
 - 图片编辑：替换、亮度/饱和度/对比度、裁剪预设、圆形/圆角/星形蒙版、PPI 质量提示
+- 独立图片轮廓工具：上传透明 PNG/WebP，提取轮廓，支持孔洞、旋转、原始尺寸、Web Worker 和 ZIP 打包下载
 - 自由绘制：画笔颜色和粗细可调
 - 导出打印：PNG / SVG / PDF，支持物理宽度、DPI、出血、裁切线和全部设计面；普通设计导出矢量 PDF
 - 设计文件导入、另存为 `.diys.json`、清空当前设计面
@@ -191,6 +192,7 @@ API。切换方式见 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#6-切换真�
 | [README.md](./README.md)                       | 项目介绍、功能、运行方式和演示账号                   |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 分层架构、状态归属、HTTP/MSW 契约、接真实 API 的步骤 |
 | [docs/STUDIO.md](./docs/STUDIO.md)             | 画布坐标、打印区域、设计文档结构和扩展方式           |
+| [docs/OUTLINE.md](./docs/OUTLINE.md)           | 独立图片轮廓工具、OpenCV 流程、输出和遗留问题        |
 | [docs/MOCK-DATA.md](./docs/MOCK-DATA.md)       | 种子数据、持久化、重置和数据迁移                     |
 | [docs/I18N.md](./docs/I18N.md)                 | 中英文切换、语言包结构和新增语言步骤                 |
 | [CONTRIBUTING.md](./CONTRIBUTING.md)           | 开发约定、提交规范和 PR 检查清单                     |
@@ -211,6 +213,7 @@ API。切换方式见 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#6-切换真�
   避免文字闪烁或错位。
 
 对象模型、坐标系统、快捷键和扩展方式见 [docs/STUDIO.md](./docs/STUDIO.md)。
+独立轮廓工具见 [docs/OUTLINE.md](./docs/OUTLINE.md)。
 
 ## 国际化
 

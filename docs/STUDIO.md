@@ -228,6 +228,11 @@ Fontsource 字体以 data URL 嵌入。PDF 使用 jsPDF + svg2pdf 把普通文�
 绘制完成的 `path:created` 路径会标记为图层并进入历史记录；切换到其他工具或按 Esc
 退出绘制模式。
 
+## 独立轮廓工具
+
+轮廓工具已拆成独立页面 `/outline`，不绑定商品或设计工作台。完整设计、参数、输出和遗留问题见
+[OUTLINE.md](./OUTLINE.md)。
+
 ## 图片编辑
 
 选中图片后，属性面板可以：

@@ -177,6 +177,7 @@ MSW 未匹配的请求会按 `onUnhandledFrame: 'bypass'` 透传。
 
 - `/` 商城布局，嵌套商品列表、详情、购物车、结算、登录、账户和帮助页面。
 - `/studio/:slug?` 全屏设计工作台，不带商城头部和页脚。
+- `/outline` 独立图片轮廓工具，位于商城布局内，不绑定商品。
 - `/admin/*` 管理后台布局，使用 `requiresAdmin` 守卫。
 - `/account/*` 使用 `requiresAuth` 守卫；未登录跳转时把原地址放进 `?redirect=`。
 - 守卫顺序：登录 → 管理员 → 仅游客。页面标题在 `afterEach` 中设置。

@@ -31,6 +31,7 @@ export const countries: SelectOption[] = [
 export const navLinks = [
   { labelKey: 'nav.shop', to: '/products' },
   { labelKey: 'nav.studio', to: '/studio' },
+  { labelKey: 'nav.outline', to: '/outline' },
   { labelKey: 'nav.newArrivals', to: '/products?collection=new' },
 ]
 

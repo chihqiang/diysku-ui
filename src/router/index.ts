@@ -103,6 +103,12 @@ const router = createRouter({
           ],
         },
         {
+          path: 'outline',
+          name: 'outline',
+          component: () => import('@/pages/OutlinePage.vue'),
+          meta: { title: 'Image outline' },
+        },
+        {
           path: 'help/:topic',
           name: 'help',
           component: () => import('@/pages/HelpPage.vue'),
