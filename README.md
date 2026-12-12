@@ -116,16 +116,17 @@ cp .env.example .env.local
 
 ### 常用命令
 
-| 命令                 | 说明                                |
-| -------------------- | ----------------------------------- |
-| `pnpm dev`           | 启动 Vite + MSW 开发环境            |
-| `pnpm build`         | 类型检查并构建生产包                |
-| `pnpm preview`       | 预览生产构建                        |
-| `pnpm typecheck`     | 执行 `vue-tsc --noEmit`             |
-| `pnpm lint`          | 对全仓库执行 ESLint                 |
-| `pnpm format`        | Prettier 格式化并排序 Tailwind 类名 |
-| `pnpm test`          | 运行单元测试                        |
-| `pnpm test:coverage` | 运行单元测试并生成 V8 覆盖率        |
+| 命令                     | 说明                                |
+| ------------------------ | ----------------------------------- |
+| `pnpm dev`               | 启动 Vite + MSW 开发环境            |
+| `pnpm build`             | 类型检查并构建生产包                |
+| `pnpm build:hash-router` | 构建使用 hash 路由的生产包          |
+| `pnpm preview`           | 预览生产构建                        |
+| `pnpm typecheck`         | 执行 `vue-tsc --noEmit`             |
+| `pnpm lint`              | 对全仓库执行 ESLint                 |
+| `pnpm format`            | Prettier 格式化并排序 Tailwind 类名 |
+| `pnpm test`              | 运行单元测试                        |
+| `pnpm test:coverage`     | 运行单元测试并生成 V8 覆盖率        |
 
 ## E2E 测试
 

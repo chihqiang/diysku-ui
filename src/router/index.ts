@@ -1,12 +1,14 @@
 /** 前端路由配置。 */
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 
 import ShopLayout from '@/layouts/ShopLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pinia } from '@/stores'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: __HASH_ROUTER__
+    ? createWebHashHistory(import.meta.env.BASE_URL)
+    : createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash, top: 96, behavior: 'smooth' }

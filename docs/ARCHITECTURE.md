@@ -197,6 +197,9 @@ Tailwind CSS 4 使用 CSS-first 配置，入口是 `src/assets/styles/main.css`�
 - `public/` 下的项目资源直接使用 `/products/...` 等根路径；接入后端后，商品图片
   直接使用接口返回的 URL。应用默认部署在根路径。
 
+如果部署环境无法配置 SPA history fallback，可运行 `pnpm build:hash-router`，路由会使用
+`createWebHashHistory`，URL 形如 `/#/products`。普通 `pnpm build` 仍使用 history 路由。
+
 ## 8. 错误处理与交互
 
 - 异步页面使用骨架屏、Spinner 和空状态，而不是留下空白。

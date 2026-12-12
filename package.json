@@ -22,7 +22,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "build:hash-router": "vue-tsc --noEmit && vite build --mode hash-router"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "5.3.1",

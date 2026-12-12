@@ -5,8 +5,11 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), tailwindcss(), vueDevTools()],
+  define: {
+    __HASH_ROUTER__: JSON.stringify(mode === 'hash-router'),
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -38,4 +41,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
